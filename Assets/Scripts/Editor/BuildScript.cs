@@ -1,0 +1,117 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace FruitSlasha.EditorTools
+{
+    /// <summary>
+    /// Android builds from the menu or the command line.
+    ///
+    /// Debug APK (signed with Unity's debug key):
+    ///   Unity -batchmode -quit -projectPath . -buildTarget Android \
+    ///         -executeMethod FruitSlasha.EditorTools.BuildScript.BuildDebugApk
+    ///
+    /// Release AAB for Google Play (keystore passed by environment variables, never committed):
+    ///   FS_KEYSTORE_PATH=... FS_KEYSTORE_PASS=... FS_KEY_ALIAS=... FS_KEY_PASS=... \
+    ///   Unity -batchmode -quit -projectPath . -buildTarget Android \
+    ///         -executeMethod FruitSlasha.EditorTools.BuildScript.BuildReleaseAab
+    ///
+    /// Also accepts GameCI arguments (-customBuildPath, -androidExportType, -androidKeystoreName, ...).
+    /// </summary>
+    public static class BuildScript
+    {
+        const string DefaultApk = "Builds/Android/FruitSlasha-debug.apk";
+        const string DefaultAab = "Builds/Android/FruitSlasha-release.aab";
+
+        [MenuItem("FruitSlasha/Build Debug APK")]
+        public static void BuildDebugApk() => Build(false, Arg("-customBuildPath") ?? DefaultApk, true);
+
+        [MenuItem("FruitSlasha/Build Release AAB (signed)")]
+        public static void BuildReleaseAab() => Build(true, Arg("-customBuildPath") ?? DefaultAab, false);
+
+        /// <summary>Entry point for GameCI's unity-builder (buildMethod input).</summary>
+        public static void BuildFromCI()
+        {
+            string type = Arg("-androidExportType") ?? "androidPackage";
+            bool aab = type == "androidAppBundle";
+            string path = Arg("-customBuildPath") ?? (aab ? DefaultAab : DefaultApk);
+            Build(aab, path, !aab);
+        }
+
+        static void Build(bool appBundle, string outputPath, bool development)
+        {
+            ProjectSetup.Apply();
+
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+
+            EditorUserBuildSettings.buildAppBundle = appBundle;
+            ConfigureSigning(appBundle);
+
+            // GameCI passes the build path without an extension in some setups.
+            string ext = appBundle ? ".aab" : ".apk";
+            if (!outputPath.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+            {
+                if (Directory.Exists(outputPath) || !Path.HasExtension(outputPath))
+                    outputPath = Path.Combine(outputPath, "FruitSlasha" + ext);
+                else
+                    outputPath = Path.ChangeExtension(outputPath, ext);
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath)));
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ProjectSetup.ScenePath },
+                locationPathName = outputPath,
+                target = BuildTarget.Android,
+                targetGroup = BuildTargetGroup.Android,
+                options = development ? BuildOptions.Development : BuildOptions.None,
+            };
+
+            Debug.Log($"[FruitSlasha] Building {(appBundle ? "AAB" : "APK")} → {outputPath}");
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            var summary = report.summary;
+            Debug.Log($"[FruitSlasha] Build result: {summary.result}, size {summary.totalSize / (1024f * 1024f):0.0} MB, " +
+                      $"errors {summary.totalErrors}, time {summary.totalTime}");
+            if (summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
+        static void ConfigureSigning(bool release)
+        {
+            string keystore = Arg("-androidKeystoreName") ?? Environment.GetEnvironmentVariable("FS_KEYSTORE_PATH");
+            string storePass = Arg("-androidKeystorePass") ?? Environment.GetEnvironmentVariable("FS_KEYSTORE_PASS");
+            string alias = Arg("-androidKeyaliasName") ?? Environment.GetEnvironmentVariable("FS_KEY_ALIAS");
+            string aliasPass = Arg("-androidKeyaliasPass") ?? Environment.GetEnvironmentVariable("FS_KEY_PASS");
+
+            bool haveKey = !string.IsNullOrEmpty(keystore) && File.Exists(keystore) &&
+                           !string.IsNullOrEmpty(alias) && !string.IsNullOrEmpty(storePass);
+            if (haveKey)
+            {
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = Path.GetFullPath(keystore);
+                PlayerSettings.Android.keystorePass = storePass;
+                PlayerSettings.Android.keyaliasName = alias;
+                PlayerSettings.Android.keyaliasPass = string.IsNullOrEmpty(aliasPass) ? storePass : aliasPass;
+                Debug.Log("[FruitSlasha] Signing with keystore " + Path.GetFileName(keystore));
+            }
+            else
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                if (release)
+                    Debug.LogWarning("[FruitSlasha] No keystore supplied: the AAB will be debug-signed and Google Play will reject it. " +
+                                     "Set FS_KEYSTORE_PATH, FS_KEYSTORE_PASS, FS_KEY_ALIAS and FS_KEY_PASS.");
+            }
+        }
+
+        static string Arg(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
+                    return args[i + 1];
+            return null;
+        }
+    }
+}

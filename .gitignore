@@ -1,0 +1,49 @@
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.unityproj
+
+# Build output
+*.apk
+*.aab
+*.apks
+*.symbols.zip
+
+# Signing keys and credentials: never commit these
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+*.ulf
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
