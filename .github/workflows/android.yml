@@ -19,6 +19,10 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: write
+  checks: write
+
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -79,6 +83,23 @@ jobs:
         with:
           name: FruitSlasha-debug-apk
           path: build/Android
+      # Publish the APK to a fixed, phone-friendly download link:
+      # https://github.com/<owner>/<repo>/releases/download/debug-latest/FruitSlasha-debug.apk
+      - name: Prepare APK for release
+        if: github.event_name != 'pull_request'
+        run: |
+          apk=$(find build/Android -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" FruitSlasha-debug.apk
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name != 'pull_request'
+        with:
+          tag_name: debug-latest
+          name: FruitSlasha debug build (latest)
+          body: "Latest debug APK built from ${{ github.ref_name }} @ ${{ github.sha }}. Not for Google Play."
+          prerelease: true
+          make_latest: false
+          files: FruitSlasha-debug.apk
 
   release-aab:
     name: Signed AAB (Google Play)
