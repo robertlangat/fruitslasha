@@ -14,7 +14,7 @@ namespace FruitSlasha
         ClassicSettings S => Config.classic;
         public override GameModeId Id => GameModeId.Classic;
         public override int Lives => _lives;
-        public override int MaxLives => S.startLives;
+        public override int MaxLives => Config != null ? S.startLives : 0;
 
         protected override void OnBegin()
         {

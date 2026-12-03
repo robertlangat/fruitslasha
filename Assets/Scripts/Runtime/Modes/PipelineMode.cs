@@ -25,7 +25,7 @@ namespace FruitSlasha
         PipelineSettings S => Config.pipeline;
         public override GameModeId Id => GameModeId.Pipeline;
         public override int Lives => _lives;
-        public override int MaxLives => S.startLives;
+        public override int MaxLives => Config != null ? S.startLives : 0;
         public int Streak => _streak;
         public int Wave => _wave;
         public float Multiplier => ScoreRules.StreakMultiplier(_streak, S);

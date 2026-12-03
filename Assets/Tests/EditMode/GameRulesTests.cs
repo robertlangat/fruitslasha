@@ -168,6 +168,16 @@ namespace FruitSlasha.Tests
             Assert.AreEqual(0, _arena.Combos);
         }
 
+        [Test]
+        public void HudValues_AreSafeBeforeModeStarts()
+        {
+            foreach (var id in ModeInfo.All)
+            {
+                var mode = GameModeBase.Create(id);
+                Assert.DoesNotThrow(() => { var _ = mode.MaxLives + mode.Lives + mode.TimeRemaining + mode.StatusText.Length; });
+            }
+        }
+
         // ------------------------------------------------------------ Classic
 
         [Test]

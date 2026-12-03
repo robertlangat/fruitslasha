@@ -412,7 +412,6 @@ namespace FruitSlasha
             _pause.SetActive(false);
             _results.SetActive(false);
             _hud.SetActive(true);
-            _banner.gameObject.SetActive(false);
             _lastScore = -1;
 
             bool tutorial = mode.IsTutorial;

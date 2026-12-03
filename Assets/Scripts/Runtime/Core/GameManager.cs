@@ -188,8 +188,8 @@ namespace FruitSlasha
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             _fx.ShowGameBackground(true);
             _ads.SetBannerVisible(false);
+            Arena.StartRun(mode); // initialises the mode before the HUD reads it
             _ui.ShowHud(mode);
-            Arena.StartRun(mode);
             _audio.PlayMusic(true);
         }
 
