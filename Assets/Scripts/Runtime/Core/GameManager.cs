@@ -25,6 +25,7 @@ namespace FruitSlasha
         UIManager _ui;
         AudioManager _audio;
         SwipeInput _input;
+        AdsManager _ads;
 
         public Arena Arena { get; private set; }
 
@@ -58,6 +59,8 @@ namespace FruitSlasha
 
             _lib = VisualLibrary.Build();
             _audio = gameObject.AddComponent<AudioManager>();
+            _ads = gameObject.AddComponent<AdsManager>();
+            _ads.BannerHeightChanged += h => SafeAreaFitter.ExtraBottomPixels = h;
 
             var fxGo = new GameObject("Effects");
             fxGo.transform.SetParent(transform, false);
@@ -83,6 +86,7 @@ namespace FruitSlasha
 
             _ui.ShowHome();
             _audio.PlayMusic(false);
+            _ads.SetBannerVisible(true);
         }
 
         void SetupCamera()
@@ -174,6 +178,7 @@ namespace FruitSlasha
             _state = State.Playing;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             _fx.ShowGameBackground(true);
+            _ads.SetBannerVisible(false);
             _ui.ShowHud(mode);
             Arena.StartRun(mode);
             _audio.PlayMusic(true);
@@ -196,6 +201,8 @@ namespace FruitSlasha
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             _ui.ShowResults(mode, newBest, SaveData.BestScore(mode.Id));
             _audio.SetMusicDucked(true);
+            _ads.NotifyRunFinished();
+            _ads.SetBannerVisible(true);
         }
 
         public void SkipTutorial()
@@ -216,6 +223,7 @@ namespace FruitSlasha
             _audio.SetMusicDucked(true);
             Arena.CancelSwipe();
             _ui.ShowPause(true);
+            _ads.SetBannerVisible(true);
         }
 
         public void Resume()
@@ -225,16 +233,28 @@ namespace FruitSlasha
             Time.timeScale = 1f;
             AudioListener.pause = false;
             _audio.SetMusicDucked(false);
+            _ads.SetBannerVisible(false);
             _ui.ShowPause(false);
         }
 
-        public void Retry()
+        /// <summary>Leaving the results screen is the one natural break where an interstitial may appear.</summary>
+        void LeaveResults(System.Action next)
+        {
+            if (_state == State.Results) _ads.ShowInterstitialIfDue(next);
+            else next();
+        }
+
+        public void Retry() => LeaveResults(DoRetry);
+        public void GoHome() => LeaveResults(DoGoHome);
+        public void GoToModeSelect() => LeaveResults(DoGoToModeSelect);
+
+        void DoRetry()
         {
             if (_currentIsTutorial) StartTutorial(_afterTutorial);
             else StartMode(_currentMode);
         }
 
-        public void GoHome()
+        void DoGoHome()
         {
             Time.timeScale = 1f;
             AudioListener.pause = false;
@@ -245,11 +265,12 @@ namespace FruitSlasha
             _fx.ShowGameBackground(false);
             _ui.ShowHome();
             _audio.PlayMusic(false);
+            _ads.SetBannerVisible(true);
         }
 
-        public void GoToModeSelect()
+        void DoGoToModeSelect()
         {
-            GoHome();
+            DoGoHome();
             _ui.ShowModeSelect();
         }
 

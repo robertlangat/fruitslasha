@@ -220,9 +220,13 @@ namespace FruitSlasha
     /// <summary>Keeps a RectTransform inside the device safe area (notches, rounded corners, nav bars).</summary>
     public sealed class SafeAreaFitter : MonoBehaviour
     {
+        /// <summary>Extra space reserved at the bottom (pixels), e.g. for an ad banner.</summary>
+        public static float ExtraBottomPixels;
+
         RectTransform _rt;
         Rect _last;
         Vector2Int _lastSize;
+        float _lastExtra = -1f;
 
         void Awake()
         {
@@ -232,7 +236,8 @@ namespace FruitSlasha
 
         void Update()
         {
-            if (Screen.safeArea != _last || Screen.width != _lastSize.x || Screen.height != _lastSize.y) Apply();
+            if (Screen.safeArea != _last || Screen.width != _lastSize.x || Screen.height != _lastSize.y ||
+                !Mathf.Approximately(_lastExtra, ExtraBottomPixels)) Apply();
         }
 
         void Apply()
@@ -240,7 +245,11 @@ namespace FruitSlasha
             var sa = Screen.safeArea;
             _last = sa;
             _lastSize = new Vector2Int(Screen.width, Screen.height);
+            _lastExtra = ExtraBottomPixels;
             if (Screen.width <= 0 || Screen.height <= 0) return;
+            // Reserve room for the banner on top of any bottom system inset.
+            float bottom = sa.yMin + ExtraBottomPixels;
+            sa.yMin = Mathf.Min(bottom, sa.yMax - 1f);
             var min = sa.position;
             var max = sa.position + sa.size;
             min.x /= Screen.width;

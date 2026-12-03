@@ -27,6 +27,7 @@ namespace FruitSlasha
 
         // Settings
         Text _musicLabel, _sfxLabel, _vibLabel, _resetLabel, _tutorialLabel;
+        GameObject _privacyChoices;
         bool _resetArmed;
 
         // HUD
@@ -145,7 +146,7 @@ namespace FruitSlasha
             UIKit.MakeButton(page.transform, "HOW TO PLAY", Palette.Cream, Palette.Ink, () => ShowPage(Page.HowTo));
             UIKit.MakeButton(page.transform, "SETTINGS", Palette.Cream, Palette.Ink, () => ShowPage(Page.Settings));
             UIKit.Spacer(page.transform, 10f, 0.6f);
-            var foot = UIKit.MakeText(page.transform, "Free  •  Offline  •  No account needed", 32, new Color(1f, 1f, 1f, 0.7f));
+            var foot = UIKit.MakeText(page.transform, "Free  •  Plays offline  •  No account needed", 32, new Color(1f, 1f, 1f, 0.7f));
             UIKit.Size(foot, 60f);
             return page;
         }
@@ -265,9 +266,16 @@ namespace FruitSlasha
             }, 44, 140f);
             _resetLabel = UIKit.MakeText(reset.transform, "", 42, Palette.Cream, TextAnchor.MiddleCenter, true);
             UIKit.Stretch(_resetLabel.rectTransform);
+            var privacyRow = UIKit.NewRect("PrivacyRow", page.transform);
+            UIKit.HStack(privacyRow, 24f);
+            UIKit.Size(privacyRow, 120f);
+            UIKit.MakeButton(privacyRow, "PRIVACY POLICY", new Color(0.07f, 0.2f, 0.26f, 0.92f), Palette.Cream,
+                () => Application.OpenURL(GameConfig.Instance.ads.privacyPolicyUrl), 36, 120f);
+            _privacyChoices = UIKit.MakeButton(privacyRow, "AD PRIVACY CHOICES", new Color(0.07f, 0.2f, 0.26f, 0.92f), Palette.Cream,
+                () => { if (AdsManager.Instance != null) AdsManager.Instance.ShowPrivacyOptions(); }, 36, 120f).gameObject;
             UIKit.Spacer(page.transform, 0f, 1f);
             var ver = UIKit.MakeText(page.transform,
-                "FruitSlasha v" + Application.version + "\nOriginal art, models and sound. Fonts: Archivo Black & Montserrat (SIL OFL 1.1).",
+                "FruitSlasha v" + Application.version + "  •  Free with ads\nOriginal art, models and sound. Fonts: Archivo Black & Montserrat (SIL OFL 1.1).",
                 28, new Color(1f, 1f, 1f, 0.65f));
             UIKit.Size(ver, 110f);
             UIKit.MakeButton(page.transform, "BACK", Palette.Cream, Palette.Ink, () => ShowPage(Page.Home), 50, 130f);
@@ -292,6 +300,7 @@ namespace FruitSlasha
             _vibLabel.color = SaveData.VibrationOn ? Palette.Lime : new Color(1f, 1f, 1f, 0.5f);
             _tutorialLabel.text = SaveData.TutorialDone ? "REPLAY TUTORIAL NEXT GAME" : "TUTORIAL WILL PLAY NEXT GAME";
             _resetLabel.text = _resetArmed ? "TAP AGAIN TO CONFIRM" : "RESET HIGH SCORES";
+            _privacyChoices.SetActive(AdsManager.Instance != null && AdsManager.Instance.PrivacyOptionsRequired);
         }
 
         void RefreshScores()

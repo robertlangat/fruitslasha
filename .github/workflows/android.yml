@@ -129,6 +129,7 @@ jobs:
           buildMethod: FruitSlasha.EditorTools.BuildScript.BuildFromCI
           androidExportType: androidPackage
           versioning: None
+          androidVersionCode: ${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: FruitSlasha-debug-apk
@@ -157,6 +158,16 @@ jobs:
     needs: editmode-tests
     runs-on: ubuntu-latest
     steps:
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KA: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$KP" ] || [ -z "$KA" ]; then
+            echo "::error::Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME and ANDROID_KEYALIAS_PASS secrets first (see PLAY_STORE.md)."
+            exit 1
+          fi
       - uses: jlumbroso/free-disk-space@v1.3.1
         with:
           android: false
@@ -208,6 +219,7 @@ jobs:
           androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
           versioning: None
+          androidVersionCode: ${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: FruitSlasha-release-aab

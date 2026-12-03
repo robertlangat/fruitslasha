@@ -28,6 +28,7 @@ namespace FruitSlasha
         public TimeSettings time = new TimeSettings();
         public PipelineSettings pipeline = new PipelineSettings();
         public OneShotSettings oneShot = new OneShotSettings();
+        public AdSettings ads = new AdSettings();
 
         static GameConfig _instance;
 
@@ -173,6 +174,20 @@ namespace FruitSlasha
         public int streakStep = 5;
         public float multiplierPerStep = 0.5f;
         public float maxMultiplier = 4f;
+    }
+
+    [Serializable]
+    public sealed class AdSettings
+    {
+        [Tooltip("Show a bottom banner on menus, pause and results (never during play).")]
+        public bool bannersEnabled = true;
+        public bool interstitialsEnabled = true;
+        [Tooltip("An interstitial may show after every N finished runs, when leaving the results screen.")]
+        public int interstitialEveryRuns = 2;
+        [Tooltip("Minimum seconds between two interstitials.")]
+        public float minSecondsBetweenInterstitials = 90f;
+        [Tooltip("Privacy policy page opened from Settings.")]
+        public string privacyPolicyUrl = "https://github.com/robertlangat/fruitslasha/blob/main/PRIVACY.md";
     }
 
     [Serializable]

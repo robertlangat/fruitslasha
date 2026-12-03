@@ -49,6 +49,8 @@ namespace FruitSlasha.EditorTools
 
             EditorUserBuildSettings.buildAppBundle = appBundle;
             ConfigureSigning(appBundle);
+            ConfigureVersionCode();
+            AdMobSetup.ResolveAndroidDependencies();
 
             // GameCI passes the build path without an extension in some setups.
             string ext = appBundle ? ".aab" : ".apk";
@@ -103,6 +105,17 @@ namespace FruitSlasha.EditorTools
                     Debug.LogWarning("[FruitSlasha] No keystore supplied: the AAB will be debug-signed and Google Play will reject it. " +
                                      "Set FS_KEYSTORE_PATH, FS_KEYSTORE_PASS, FS_KEY_ALIAS and FS_KEY_PASS.");
             }
+        }
+
+        /// <summary>CI passes -androidVersionCode (the workflow run number) so every upload is higher.</summary>
+        static void ConfigureVersionCode()
+        {
+            string raw = Arg("-androidVersionCode") ?? Environment.GetEnvironmentVariable("FS_VERSION_CODE");
+            if (int.TryParse(raw, out int code) && code > 0)
+            {
+                PlayerSettings.Android.bundleVersionCode = code;
+            }
+            Debug.Log($"[FruitSlasha] Version {PlayerSettings.bundleVersion} (code {PlayerSettings.Android.bundleVersionCode})");
         }
 
         static string Arg(string name)

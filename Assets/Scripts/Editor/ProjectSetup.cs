@@ -47,6 +47,7 @@ namespace FruitSlasha.EditorTools
             EnsureConfig();
             ConfigurePlayer();
             EnsureShaders();
+            AdMobSetup.Apply();
             AssetDatabase.SaveAssets();
             Debug.Log("[FruitSlasha] Project setup complete.");
         }
