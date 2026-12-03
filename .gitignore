@@ -47,3 +47,4 @@ Thumbs.db
 
 # Python
 __pycache__/
+store/*.mp4
