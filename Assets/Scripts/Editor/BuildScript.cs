@@ -26,7 +26,7 @@ namespace FruitSlasha.EditorTools
         const string DefaultAab = "Builds/Android/FruitSlasha-release.aab";
 
         [MenuItem("FruitSlasha/Build Debug APK")]
-        public static void BuildDebugApk() => Build(false, Arg("-customBuildPath") ?? DefaultApk, true);
+        public static void BuildDebugApk() => Build(false, Arg("-customBuildPath") ?? DefaultApk, false);
 
         [MenuItem("FruitSlasha/Build Release AAB (signed)")]
         public static void BuildReleaseAab() => Build(true, Arg("-customBuildPath") ?? DefaultAab, false);
@@ -37,7 +37,7 @@ namespace FruitSlasha.EditorTools
             string type = Arg("-androidExportType") ?? "androidPackage";
             bool aab = type == "androidAppBundle";
             string path = Arg("-customBuildPath") ?? (aab ? DefaultAab : DefaultApk);
-            Build(aab, path, !aab);
+            Build(aab, path, false);
         }
 
         static void Build(bool appBundle, string outputPath, bool development)
@@ -50,6 +50,7 @@ namespace FruitSlasha.EditorTools
             EditorUserBuildSettings.buildAppBundle = appBundle;
             ConfigureSigning(appBundle);
             ConfigureVersionCode();
+            ConfigureTestAds(!appBundle);
             AdMobSetup.ResolveAndroidDependencies();
 
             // GameCI passes the build path without an extension in some setups.
@@ -116,6 +117,18 @@ namespace FruitSlasha.EditorTools
                 PlayerSettings.Android.bundleVersionCode = code;
             }
             Debug.Log($"[FruitSlasha] Version {PlayerSettings.bundleVersion} (code {PlayerSettings.Android.bundleVersionCode})");
+        }
+
+        /// <summary>APKs for testing always show Google test ads; Play Store bundles use the real ad units.</summary>
+        static void ConfigureTestAds(bool testAds)
+        {
+            var target = UnityEditor.Build.NamedBuildTarget.Android;
+            var defines = new System.Collections.Generic.List<string>(
+                PlayerSettings.GetScriptingDefineSymbols(target).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+            defines.Remove("FS_TEST_ADS");
+            if (testAds) defines.Add("FS_TEST_ADS");
+            PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+            Debug.Log("[FruitSlasha] Test ads: " + testAds);
         }
 
         static string Arg(string name)

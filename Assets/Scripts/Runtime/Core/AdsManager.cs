@@ -14,7 +14,7 @@ namespace FruitSlasha
     /// - Bottom banner on menus, pause and results, never during gameplay.
     /// - Interstitial at a natural break: when leaving the results screen, at most every
     ///   N runs and never more often than a minimum interval.
-    /// Development (debug) builds always use Google's test ad units so your own ads are never
+    /// Test APKs (FS_TEST_ADS define) and development builds always use Google's test ad units so your own ads are never
     /// clicked or viewed during testing; release builds use the real units below.
     /// </summary>
     public sealed class AdsManager : MonoBehaviour
@@ -29,7 +29,11 @@ namespace FruitSlasha
 
         public static AdsManager Instance { get; private set; }
 
+#if FS_TEST_ADS
+        public static bool UsingTestAds => true;
+#else
         public static bool UsingTestAds => Debug.isDebugBuild;
+#endif
         static string BannerId => UsingTestAds ? TestBannerUnitId : BannerUnitId;
         static string InterstitialId => UsingTestAds ? TestInterstitialUnitId : InterstitialUnitId;
 
