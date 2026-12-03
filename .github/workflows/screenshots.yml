@@ -58,7 +58,8 @@ jobs:
       - name: Install virtual display and software OpenGL
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa libxcursor1 libxrandr2 libxi6 libxinerama1 > /dev/null
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa libxcursor1 libxrandr2 libxi6 libxinerama1 mesa-utils > /dev/null
+          xvfb-run -a -s "-screen 0 1080x1920x24" glxinfo -B || true
       - name: Capture screenshots
         run: |
           sudo chown -R "$USER" build
@@ -67,13 +68,25 @@ jobs:
           chmod +x "$exe"
           mkdir -p shots
           export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 600 xvfb-run -a -s "-screen 0 1080x1920x24" "$exe" \
+          timeout 420 xvfb-run -a -s "-screen 0 1080x1920x24" "$exe" \
             -screen-fullscreen 0 -screen-width 1080 -screen-height 1920 -force-glcore \
             -fsScreenshots "$PWD/shots" -logFile "$PWD/shots/player.log" || true
           ls -la shots
-          grep -E "\[Screenshots\]|Exception|Error" shots/player.log | head -50 || true
+          grep -vE '"memorysetup|^\s*$' shots/player.log | tail -120 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: store-screenshots
           path: shots
+      - name: Publish screenshots
+        if: always()
+        run: ls shots/*.png >/dev/null 2>&1 && echo "HAS_SHOTS=1" >> "$GITHUB_ENV" || true
+      - uses: softprops/action-gh-release@v2
+        if: env.HAS_SHOTS == '1'
+        with:
+          tag_name: store-screenshots
+          name: Store screenshots (latest)
+          body: "Automatically captured 1080x1920 screenshots of the real game for the Google Play listing."
+          prerelease: true
+          make_latest: false
+          files: shots/*.png
