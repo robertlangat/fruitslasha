@@ -52,6 +52,7 @@ namespace FruitSlasha.EditorTools
             PlayerSettings.defaultScreenWidth = 1080;
             PlayerSettings.defaultScreenHeight = 1920;
             PlayerSettings.resizableWindow = false;
+            PlayerSettings.runInBackground = true; // the virtual display never gives the window focus
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ProjectSetup.ScenePath },
