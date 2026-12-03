@@ -187,7 +187,7 @@ namespace FruitSlasha
         [Tooltip("Minimum seconds between two interstitials.")]
         public float minSecondsBetweenInterstitials = 90f;
         [Tooltip("Privacy policy page opened from Settings.")]
-        public string privacyPolicyUrl = "https://github.com/robertlangat/fruitslasha/blob/main/PRIVACY.md";
+        public string privacyPolicyUrl = "https://github.com/robertlangat/fruitslasha/blob/feature/fruitslasha-game/PRIVACY.md";
     }
 
     [Serializable]

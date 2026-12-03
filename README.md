@@ -1,6 +1,8 @@
 # FruitSlasha
 
-A free, offline, portrait-mode 3D arcade game for Android. Swipe across flying fruit, dodge bombs, and slice three or more fruits in one swipe for combo bonuses. There are no ads, no purchases and no account.
+A free, portrait-mode 3D arcade game for Android. Swipe across flying fruit, dodge bombs, and slice three or more fruits in one swipe for combo bonuses. It plays offline, needs no account, and is supported by AdMob ads (banner on menus, occasional interstitial between runs). All four modes are free.
+
+**Publishing:** see [PLAY_STORE.md](PLAY_STORE.md) for signing, the store listing, data safety answers and the release checklist. Privacy policy: [PRIVACY.md](PRIVACY.md).
 
 ![Brand preview](docs/brand_preview.png)
 
@@ -10,9 +12,10 @@ A free, offline, portrait-mode 3D arcade game for Android. Swipe across flying f
 | Language | C# (built-in render pipeline, uGUI, legacy Input Manager) |
 | Platform | Android, portrait only, ARM64 + ARMv7, IL2CPP |
 | Package name | `com.robertlangat.fruitslasha` |
-| Network | None. The game runs fully offline and needs no account. |
+| Network | Gameplay works offline; internet is used only for ads. No account. |
+| Ads | Google Mobile Ads 11.7.0 (OpenUPM) with UMP consent. Debug builds use Google test ads; release builds use the real units in `AdsManager.cs`. |
 
-> **Status: source complete, not yet built or device-tested.** The code was written in an environment without the Unity Editor, Android SDK or a C# compiler. Nothing here has been compiled, built into an APK or played on a device yet. Use the GitHub Actions workflow or the local steps below to produce the APK, then work through the [test checklist](#test-checklist-and-results).
+> **Status:** builds cleanly in GitHub Actions (Unity 6000.3.13f1). All EditMode tests pass. The latest debug APK is always at https://github.com/robertlangat/fruitslasha/releases/download/debug-latest/FruitSlasha-debug.apk. On-device testing is still to be done (see the [checklist](#test-checklist-and-results)).
 
 ---
 
@@ -153,7 +156,7 @@ To regenerate the art and audio, run `python3 tools/generate_assets.py`. It need
 
 ## Test checklist and results
 
-### Automated (EditMode, NUnit). Written, not yet run
+### Automated (EditMode, NUnit). Passing in CI (24/24)
 These run in CI (`editmode-tests` job) or in *Window → General → Test Runner → EditMode*:
 
 | Area | Tests |
@@ -194,7 +197,7 @@ Fill this in after installing the debug APK on an Android phone or emulator:
 ---
 
 ## Known gaps and next steps
-- **Not compiled or built yet.** Expect a short round of fixes the first time it's opened in Unity. Check the Console for errors first.
+- **Not yet tested on a phone.** Gameplay feel, ad placement and performance need a pass on real devices.
 - The music and sound effects are simple synthesized placeholders with a consistent style. A sound designer could replace them file by file under the same names.
 - Fruit models are deformed procedural spheres. Hand-modelled meshes could replace the generated ones in `VisualLibrary.Build` without touching gameplay.
 - Haptics use Android's `VibrationEffect` through JNI, with a fallback to `Handheld.Vibrate`. Check the feel on real hardware.
