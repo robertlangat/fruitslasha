@@ -71,7 +71,9 @@ namespace FruitSlasha.EditorTools
 
         static void EnsureGradleTemplates()
         {
-            string engine = BuildPipeline.GetPlaybackEngineDirectory(BuildTarget.Android, BuildOptions.None);
+            string engine;
+            try { engine = BuildPipeline.GetPlaybackEngineDirectory(BuildTarget.Android, BuildOptions.None); }
+            catch (Exception) { return; } // Android module not installed (e.g. Linux screenshot build)
             if (string.IsNullOrEmpty(engine)) return;
             string source = Path.Combine(engine, "Tools", "GradleTemplates");
             if (!Directory.Exists(source))

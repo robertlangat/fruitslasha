@@ -37,6 +37,9 @@ namespace FruitSlasha
         static readonly Predicate<Projectile> IsDone = p => p.Done;
 
         public GameModeBase Mode => _mode;
+        public IReadOnlyList<Projectile> Projectiles => _projectiles;
+        public SwipeInput Input => _input;
+        public Camera Camera => _cam;
         public bool Running => _running;
         public PlayField Field => _field;
         public int ActiveObjectsCreated => _fruitPool.Created + _bombPool.Created + _halfPool.Created;

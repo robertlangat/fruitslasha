@@ -1,0 +1,79 @@
+name: Store screenshots
+
+# Builds a Linux desktop copy of the game, runs it in a virtual 1080x1920 screen with
+# scripted swipes, and uploads real 9:16 screenshots for the Google Play listing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/**"]
+    paths:
+      - "Assets/Scripts/Runtime/Core/ScreenshotDirector.cs"
+      - ".github/workflows/screenshots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Linux-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Linux-
+      - name: Prepare Unity licence
+        env:
+          RAW_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        shell: python
+        run: |
+          import os
+          raw = os.environ.get("RAW_LICENSE", "")
+          start = raw.find("<?xml")
+          if start < 0:
+              raise SystemExit("UNITY_LICENSE secret does not contain a licence")
+          nxt = raw.find("<?xml", start + 5)
+          lic = raw[start: nxt if nxt > 0 else len(raw)]
+          end = lic.rfind("</root>")
+          if end > 0:
+              lic = lic[: end + len("</root>")]
+          lic = lic.replace("\r\n", "\n").strip()
+          for line in lic.splitlines():
+              if line.strip():
+                  print("::add-mask::" + line)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("UNITY_LICENSE<<ULF_END_MARKER\n" + lic + "\nULF_END_MARKER\n")
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildName: FruitSlasha
+          buildMethod: FruitSlasha.EditorTools.BuildScript.BuildLinuxScreenshots
+          versioning: None
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa libxcursor1 libxrandr2 libxi6 libxinerama1 > /dev/null
+      - name: Capture screenshots
+        run: |
+          sudo chown -R "$USER" build
+          exe=$(find build -name '*.x86_64' | head -n 1)
+          echo "Running $exe"
+          chmod +x "$exe"
+          mkdir -p shots
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 600 xvfb-run -a -s "-screen 0 1080x1920x24" "$exe" \
+            -screen-fullscreen 0 -screen-width 1080 -screen-height 1920 -force-glcore \
+            -fsScreenshots "$PWD/shots" -logFile "$PWD/shots/player.log" || true
+          ls -la shots
+          grep -E "\[Screenshots\]|Exception|Error" shots/player.log | head -50 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: shots

@@ -72,10 +72,62 @@ namespace FruitSlasha
             return new Vector2(w.x, w.y);
         }
 
+        // Scripted input (used only by the automated screenshot run).
+        bool _injActive, _injDown;
+        Vector2 _injPos;
+
+        public void InjectDown(Vector2 world)
+        {
+            _injActive = true;
+            _injDown = true;
+            _injPos = world;
+        }
+
+        public void InjectMove(Vector2 world) => _injPos = world;
+
+        public void InjectUp() => _injDown = false;
+
+        bool PollInjected()
+        {
+            if (!_injActive) return false;
+            if (!_tracking)
+            {
+                if (_injDown)
+                {
+                    _tracking = true;
+                    _usingMouse = false;
+                    _last = _injPos;
+                    Began = true;
+                    _trailT.position = new Vector3(_injPos.x, _injPos.y, -1f);
+                    _trail.Clear();
+                    _trail.emitting = true;
+                }
+                else _injActive = false;
+                return true;
+            }
+            if ((_injPos - _last).sqrMagnitude > 1e-8f)
+            {
+                SegmentStart = _last;
+                SegmentEnd = _injPos;
+                HasSegment = true;
+                _last = _injPos;
+            }
+            _trailT.position = new Vector3(_injPos.x, _injPos.y, -1f);
+            if (!_injDown)
+            {
+                Ended = true;
+                _tracking = false;
+                _injActive = false;
+                _trail.emitting = false;
+            }
+            return true;
+        }
+
         /// <summary>Call once per frame from the arena before hit testing.</summary>
         public void Poll(Camera cam)
         {
             Began = Ended = HasSegment = false;
+            if (PollInjected()) return;
 
             bool began = false, held = false, ended = false;
             Vector2 screen = Vector2.zero;

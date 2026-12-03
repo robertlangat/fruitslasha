@@ -87,7 +87,16 @@ namespace FruitSlasha
             _ui.ShowHome();
             _audio.PlayMusic(false);
             _ads.SetBannerVisible(true);
+
+            string shots = ScreenshotDirector.RequestedFolder();
+            if (shots != null)
+            {
+                _screenshotRun = true;
+                gameObject.AddComponent<ScreenshotDirector>().Begin(this, shots);
+            }
         }
+
+        bool _screenshotRun;
 
         void SetupCamera()
         {
@@ -291,6 +300,7 @@ namespace FruitSlasha
         // Pause automatically when the player switches apps or the screen turns off.
         void OnApplicationPause(bool paused)
         {
+            if (_screenshotRun) return;
             if (paused)
             {
                 Pause();
@@ -300,7 +310,7 @@ namespace FruitSlasha
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused) Pause();
+            if (!focused && !_screenshotRun) Pause();
         }
     }
 }

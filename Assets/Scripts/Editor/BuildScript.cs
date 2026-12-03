@@ -40,6 +40,30 @@ namespace FruitSlasha.EditorTools
             Build(aab, path, false);
         }
 
+        /// <summary>Linux desktop build used only to capture store screenshots in CI.</summary>
+        public static void BuildLinuxScreenshots()
+        {
+            ProjectSetup.Apply();
+            string path = Arg("-customBuildPath") ?? "Builds/Linux/FruitSlasha";
+            if (!path.EndsWith(".x86_64")) path += ".x86_64";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1080;
+            PlayerSettings.defaultScreenHeight = 1920;
+            PlayerSettings.resizableWindow = false;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ProjectSetup.ScenePath },
+                locationPathName = path,
+                target = BuildTarget.StandaloneLinux64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None,
+            });
+            Debug.Log("[FruitSlasha] Linux build: " + report.summary.result + " -> " + path);
+            if (report.summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
         static void Build(bool appBundle, string outputPath, bool development)
         {
             ProjectSetup.Apply();
